@@ -37,7 +37,7 @@ require('smart-splits').setup({
 })
 ```
 
-If migrating from the combined backend, keep your mappings and Rex bindings. Replace the dependency and `mux.backend` as above. If you use both terminals, install both plugins and set `mux.backend = { 'smart-splits-backend-rex', 'smart-splits-backend-ghostty' }`. The `key_table` and `transport` options belong only to Ghostty.
+If you use both Rex and Ghostty, install both backends and set `mux.backend = { 'smart-splits-backend-rex', 'smart-splits-backend-ghostty' }`. The `key_table` and `transport` options apply only to Ghostty.
 
 The Rex backend needs no setup. To disable it, call `require('smart-splits-backend-rex').setup({ enable = false })` before smart-splits setup.
 
