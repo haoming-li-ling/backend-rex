@@ -61,34 +61,57 @@ vim.keymap.set('n', '<M-l>', splits.resize_right)
 
 All v3 `move.at_edge` modes try a neighboring Rex pane first. At the outer edge, `'stop'` stays put, `'wrap'` wraps within Neovim only, and `'split'` opens a shell pane in Neovim's current working directory. If Rex cannot split, smart-splits falls back to a Neovim split.
 
-Resize moves the divider by the requested number of Neovim cells and leaves zoomed panes unchanged. Leave the Alt bindings unbound in Rex so they reach Neovim. On macOS, set the Option key you use to send Alt in Rex's keyboard settings.
+When smart-splits delegates a resize to Rex, the backend moves the divider by the requested number of Neovim cells and leaves zoomed panes unchanged. On macOS, set the Option key you use to send Alt in Rex's keyboard settings.
 
 ## Rex bindings
 
-Add these bindings to Rex's `init.lua`, remove conflicting shortcuts in the app, and run `rex config reload`. They pass the original key through when Neovim is in the foreground and move pane focus directly in Rex otherwise.
+Use Ctrl+h/j/k/l to move and Alt+h/j/k/l to resize. Hold Alt and a direction key to keep resizing. When Neovim is in the foreground, Rex forwards both sets of keys to the editor. Otherwise, Rex moves focus or resizes the pane directly.
+
+Replace the corresponding bindings in Rex's `init.lua` with the following, remove conflicting shortcuts in the app, and run `rex config reload`.
 
 ```lua
-local function smart_split(ctx, direction)
-  if ctx.block_id then
-    local process = rex.block.call('com.superlogical.terminal', 'process', {})
-    local name = process and process.foreground and process.foreground.name
-    if name == 'nvim' or name == 'nvim.exe' then
-      return false -- Pass the original key through to Neovim.
-    end
+local function in_neovim(ctx)
+  if not ctx.block_id then
+    return false
   end
-
-  rex.session.focus_direction({ direction = direction })
-  return true
+  local process = rex.block.call('com.superlogical.terminal', 'process', {})
+  local name = process and process.foreground and process.foreground.name
+  return name == 'nvim' or name == 'nvim.exe'
 end
 
-for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
+local directions = { h = 'left', j = 'down', k = 'up', l = 'right' }
+
+rex.action({
+  name = 'smart_resize',
+  title = 'Smart Resize Pane',
+  args = {
+    type = 'object',
+    properties = { key = { enum = { 'h', 'j', 'k', 'l' } } },
+    required = { 'key' },
+  },
+  repeats = true,
+  run = function(ctx, args)
+    if in_neovim(ctx) then
+      rex.client.queue('pane.send_key', { key = 'alt+' .. args.key })
+    else
+      rex.client.queue('pane.resize', { direction = directions[args.key] })
+    end
+  end,
+})
+
+for key, direction in pairs(directions) do
   rex.bind('ctrl+' .. key, function(ctx)
-    return smart_split(ctx, direction)
+    if in_neovim(ctx) then
+      return false -- Pass the original key through to Neovim.
+    end
+    rex.session.focus_direction({ direction = direction })
+    return true
   end)
+  rex.bind('alt+' .. key, 'smart_resize', { key = key })
 end
 ```
 
-Run `:checkhealth smart-splits-backend-rex` inside a Rex pane to check prerequisites. With another pane to the right, press `<C-l>` at Neovim's right edge, then `<C-h>` to return.
+Run `:checkhealth smart-splits-backend-rex` in Neovim. With a shell pane to the right, press Ctrl+l at Neovim's right edge, hold Alt+h in the shell to move the divider left, then press Ctrl+h to return. In Neovim's Normal mode, hold Alt+l to move the divider back.
 
 ## smart-splits v2
 
