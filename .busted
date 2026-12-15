@@ -1,0 +1,7 @@
+return {
+  _all = {
+    lua = 'nlua',
+    helper = 'tests/init.lua',
+    ROOT = { 'tests/core' },
+  },
+}

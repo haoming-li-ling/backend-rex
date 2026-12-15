@@ -1,0 +1,8 @@
+{
+  "runtime.version": "LuaJIT",
+  "workspace.checkThirdParty": false,
+  "workspace.library": ["$VIMRUNTIME/lua", "${3rd}/luv/library", "deps/smart-splits.nvim/lua"],
+  "workspace.ignoreDir": ["tests"],
+  "diagnostics.globals": ["vim"],
+  "diagnostics.libraryFiles": "Disable"
+}
